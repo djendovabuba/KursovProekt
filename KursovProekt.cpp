@@ -1,0 +1,226 @@
+#include <iostream>
+using namespace std;
+
+char currentDate[11] = "01.01.2025";// Текуща дата
+double dailyRevenue = 0;// Оборот за деня
+
+char menu[50][30];// Меню (до 50 артикула с име до 30 символа)
+double menuPrices[50];// Цени на артикулите
+int menuSize = 0;// Брой артикули в менюто
+
+char orders[100][2][30];// Поръчки (до 100): [име на артикул][дата]
+int orderCount = 0;// Брой поръчки
+
+char warehouse[50][2][30];// Склад: [име на продукт][количество]
+int warehouseSize = 0;// Брой продукти в склада
+
+char* my_strcpy(char* dest,const char* src) {
+    if (dest == nullptr)
+        return nullptr;
+    if (src == nullptr)
+        return dest;
+
+    while ((*dest++ = *src++) != '\0')
+        ;
+    return dest;
+}
+
+int my_strcmp(const char* str1,const char* str2) {
+    unsigned char c1, c2;
+    int diff;
+
+    do {
+        c1 = (unsigned char)*str1++;
+        c2 = (unsigned char)*str2++;
+        diff = c1 - c2;
+    } while ((diff == 0) && (c1 != '\0'));
+
+    return diff;
+}
+
+int findInMenu(const char* item) {
+    for (int i = 0; i < menuSize; i++) {
+        if (my_strcmp(menu[i], item) == 0) 
+            return i;
+    }
+    return 0; // Не е намерен
+}
+
+int findInWarehouse(const char* item) {
+    for (int i = 0; i < warehouseSize; i++) {
+        if (my_strcmp(warehouse[i][0], item) == 0) 
+            return i;
+    }
+    return 0; // Не е намерен
+}
+
+void addOrder() {
+    char item[30];
+    cout << "Enter item name: ";
+    cin >> item;
+
+    int index = findInMenu(item);
+    if (index == 0) {
+        cout << "The item does not exist in the menu.\n";
+        return;
+    }
+
+    int warehouseIndex = findInWarehouse(item);
+    if (warehouseIndex == 0) {
+        cout << "this item is out of stock.\n";
+        return;
+    }
+
+    my_strcpy(orders[orderCount][0], item);
+    my_strcpy(orders[orderCount][1], currentDate);
+    orderCount++;
+
+    dailyRevenue += menuPrices[index];
+    cout << "Order added successfully.\n";
+}
+
+void showMenu() {
+    cout << "Menu:\n";
+    for (int i = 0; i < menuSize; i++) {
+        cout << i + 1 << ". " << menu[i] << " - " << menuPrices[i] << " лв.\n";
+    }
+}
+
+void showOrders() {
+    cout << "Orders:\n";
+    for (int i = 0; i < orderCount; i++) {
+        cout << i + 1 << ". " << orders[i][0] << " - " << orders[i][1] << endl;
+    }
+}
+
+void showRevenue() {
+    cout << "Daily revenue: " << dailyRevenue << " лв.\n";
+}
+
+void waiterMenu() {
+    int choice;
+    do{
+    cout << "\n1. Show menu\n";
+    cout << "2. Add order\n";
+    cout << "3. Cancel order\n";
+    cout << "4. Show past orders\n";
+    cout << "5. Show past orders(sorted) and the number of orders of each item\n";
+    cout << "6. Show revenue\n";
+    cout << "0. Exit\n";
+    cout << "select: ";
+    cin >> choice;
+
+    switch (choice) {
+    case 1: 
+        showMenu(); 
+        break;
+    case 2: 
+        addOrder(); 
+        break;
+    case 3: 
+       // cancelOrder();
+        break;
+    case 4: 
+        showOrders();
+        break;
+    case 5: 
+       // showOrdersSorted();
+        break;
+    case 6: 
+        showRevenue(); 
+        break;
+    case 0: 
+        cout << "Exit...\n"; 
+        break;
+    default: 
+        cout << "Invalid choice!\n";
+    }
+    } while (choice != 0);
+}
+
+void managerMenu() {
+    int choice;
+    do {
+        cout << "\n1. Show menu\n";
+        cout << "2. Add order\n";
+        cout << "3. Cancel order\n";
+        cout << "4. Show past orders\n";
+        cout << "5. Show past orders(sorted) and the number of orders of each item\n";
+        cout << "6. Show how much of everything is left\n";
+        cout << "7. Check out a product from the warehouse\n";
+        cout << "8. Add a product to the warehouse\n";
+        cout << "9. Show revenue\n";
+        cout << "10. Report for the day\n";
+        cout << "11. All revenues from given date to now\n";
+        cout << "12. Add new product to men\n";
+        cout << "13. Remove product from menu\n";
+        cout << "0. Exit\n";
+        cout << "Select: ";
+
+        cin >> choice;
+
+        switch (choice) {
+        case 1:
+            showMenu();
+            break;
+        case 2:
+            addOrder();
+            break;
+        case 3:
+            //cancelOrder();
+            break;
+        case 4:
+            showOrders();
+            break;
+        case 5:
+           // showOrdersSorted();
+            break;
+        case 6:
+            //showProductsQuantity();
+            break;
+        case 7:
+            //removeFromWarehouse();
+            break;
+        case 8:
+           // addToWarehouse();
+            break;
+        case 9:
+            showRevenue();
+            break;
+        case 10:
+            //showDailyReport();
+            break;
+        case 11:
+            //showAllRevenuesFromDateToNow();
+            break;
+        case 12:
+           // addMenuItem();
+            break;
+        case 13:
+           // removeMenuItem();
+            break;
+        case 0:
+            cout << "Exit...\n";
+            break;
+        default:
+            cout << "Invalid choice!\n";
+        }
+    } while (choice != 0);
+}
+
+int main()
+{
+    int userType;
+    cout << "Select a user type\n1.Waiter\n2.Manager\nSelect: ";
+    cin >> userType;
+
+        if (userType == 1) {
+            waiterMenu();
+        }
+        else if (userType == 2) {
+            managerMenu();
+        }
+        else {
+            cout << "Invalid choice!\n";
+        }
+}
