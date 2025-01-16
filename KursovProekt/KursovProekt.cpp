@@ -204,6 +204,33 @@ void showDailyReport() {
     cout << "End of the day. The date is now updated to: " << currentDate << endl;
 }
 
+void showRevenuesFromDate(const char* startDate) {
+    ifstream revenueFile("revenues.txt");
+    if (!revenueFile) {
+        cout << "Error: Unable to read revenues file.\n";
+        return;
+    }
+
+    cout << "Revenues from " << startDate << " to now:\n";
+
+    char date[11];
+    double revenue;
+    bool hasRevenues = false;
+
+    while (revenueFile >> date >> revenue) {
+        if (strcmp(date, startDate) >= 0) {
+            cout << date << ": " << revenue << " ыт.\n";
+            hasRevenues = true;
+        }
+    }
+
+    if (!hasRevenues) {
+        cout << "No revenues found for the given period.\n";
+    }
+
+    revenueFile.close();
+}
+
 void addToWarehouse() {
     char product[30];
     int quantity;
@@ -441,7 +468,7 @@ void managerMenu() {
             showDailyReport();
             break;
         case 11:
-            //showAllRevenuesFromDateToNow();
+            showAllRevenuesFromDate();
             break;
         case 12:
             addMenuItem();
