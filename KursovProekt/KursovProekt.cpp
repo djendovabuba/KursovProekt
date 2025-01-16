@@ -38,6 +38,29 @@ int my_strcmp(const char* str1,const char* str2) {
     return diff;
 }
 
+void intToStr(int number, char* str) {
+    int i = 0;
+
+    if (number == 0) {
+        str[i++] = '0';
+    }
+    else {
+        // extracting the digits
+        while (number > 0) {
+            str[i++] = (number % 10) + '0';
+            number /= 10;
+        }
+    }
+    str[i] = '\0'; // string completion
+
+    // reversing the order of the digits
+    for (int j = 0; j < i / 2; j++) {
+        char tmp = str[j];
+        str[j] = str[i - 1 - j];
+        str[i - 1 - j] = tmp;
+    }
+}
+
 int findInMenu(const char* item) {
     for (int i = 0; i < menuSize; i++) {
         if (my_strcmp(menu[i], item) == 0) 
@@ -88,6 +111,121 @@ void removeMenuItem() {
     cout << "Item removed from menu.\n";
 }
 
+void showOrdersSorted() {
+    // copying orders
+    char sortedOrders[100][30];
+    int orderCounts[100] = { 0 };
+    int sortedOrderCount = 0;
+
+    for (int i = 0; i < orderCount; i++) {
+        bool found = false;
+        for (int j = 0; j < sortedOrderCount; j++) {
+            if (my_strcmp(orders[i][0], sortedOrders[j]) == 0) {
+                orderCounts[j]++;
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            my_strcpy(sortedOrders[sortedOrderCount], orders[i][0]);
+            orderCounts[sortedOrderCount] = 1;
+            sortedOrderCount++;
+        }
+    }
+
+    // alphabetical sorting
+    for (int i = 0; i < sortedOrderCount - 1; i++) {
+        for (int j = i + 1; j < sortedOrderCount; j++) {
+            if (my_strcmp(sortedOrders[i], sortedOrders[j]) > 0) {
+                char temp[30];
+                int tempCount;
+
+                my_strcpy(temp, sortedOrders[i]);
+                my_strcpy(sortedOrders[i], sortedOrders[j]);
+                my_strcpy(sortedOrders[j], temp);
+
+                tempCount = orderCounts[i];
+                orderCounts[i] = orderCounts[j];
+                orderCounts[j] = tempCount;
+            }
+        }
+    }
+
+    // showing sorted orders
+    cout << "Sorted orders:\n";
+    for (int i = 0; i < sortedOrderCount; i++) {
+        cout << sortedOrders[i] << ": " << orderCounts[i] << endl;
+    }
+}
+
+void addToWarehouse() {
+    char product[30];
+    int quantity;
+
+    cout << "Enter product name: ";
+    cin >> product;
+    cout << "Enter quantity to add: ";
+    cin >> quantity;
+
+    int index = findInWarehouse(product);
+
+    if (index == 0) {
+        // adding new product
+        my_strcpy(warehouse[warehouseSize][0], product);
+
+        intToStr(quantity, warehouse[warehouseSize][1]);
+        warehouseSize++;
+        cout << "Product added to warehouse.\n";
+    }
+    else {
+        // increase in quantity
+        int currentQuantity = 0;
+        char* ptr = warehouse[index][1];
+        while (*ptr) {
+            currentQuantity = currentQuantity * 10 + (*ptr - '0');
+            ptr++;
+        }
+
+        currentQuantity += quantity;
+
+        intToStr(currentQuantity, warehouse[index][1]);
+        cout << "Product quantity updated.\n";
+    }
+}
+
+void removeFromWarehouse() {
+    char product[30];
+    int quantity;
+
+    cout << "Enter product name: ";
+    cin >> product;
+    cout << "Enter quantity to remove: ";
+    cin >> quantity;
+
+    int index = findInWarehouse(product);
+    if (index == 0) {
+        cout << "Product not found in the warehouse.\n";
+        return;
+    }
+
+    int currentQuantity = 0;
+    char* ptr = warehouse[index][1];
+    while (*ptr) {
+        currentQuantity = currentQuantity * 10 + (*ptr - '0');
+        ptr++;
+    }
+
+    if (quantity > currentQuantity) {
+        cout << "Not enough stock to remove.\n";
+        return;
+    }
+
+    currentQuantity -= quantity;
+
+    intToStr(currentQuantity, warehouse[index][1]);
+
+    cout << "Product removed successfully.\n";
+}
 
 void cancelOrder() {
     int index;
@@ -190,7 +328,7 @@ void waiterMenu() {
         showOrders();
         break;
     case 5: 
-       // showOrdersSorted();
+        showOrdersSorted();
         break;
     case 6: 
         showRevenue(); 
@@ -239,16 +377,16 @@ void managerMenu() {
             showOrders();
             break;
         case 5:
-           // showOrdersSorted();
+            showOrdersSorted();
             break;
         case 6:
             showProductsQuantity();
             break;
         case 7:
-            //removeFromWarehouse();
+            removeFromWarehouse();
             break;
         case 8:
-           // addToWarehouse();
+            addToWarehouse();
             break;
         case 9:
             showRevenue();
