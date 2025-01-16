@@ -1,4 +1,6 @@
 #include <iostream>
+#include <fstream>
+
 using namespace std;
 
 char currentDate[11] = "01.01.2025";// Текуща дата
@@ -66,7 +68,7 @@ int findInMenu(const char* item) {
         if (my_strcmp(menu[i], item) == 0) 
             return i;
     }
-    return 0; // Не е намерен
+    return 0; // Not found
 }
 
 int findInWarehouse(const char* item) {
@@ -74,7 +76,7 @@ int findInWarehouse(const char* item) {
         if (my_strcmp(warehouse[i][0], item) == 0) 
             return i;
     }
-    return 0; // Не е намерен
+    return 0; // Not found
 }
 
 void addMenuItem() {
@@ -156,6 +158,50 @@ void showOrdersSorted() {
     for (int i = 0; i < sortedOrderCount; i++) {
         cout << sortedOrders[i] << ": " << orderCounts[i] << endl;
     }
+}
+
+void showDailyReport() {
+    // save revenue for this date
+    ofstream revenueFile("revenues.txt", ios::app);
+    if (revenueFile) {
+        revenueFile << currentDate << " " << dailyRevenue << endl;
+        revenueFile.close();
+    }
+    else {
+        cout << "Error: Unable to save daily revenue.\n";
+        return;
+    }
+
+    // reset daily revenue
+    dailyRevenue = 0;
+
+    // update the date
+    int day = (currentDate[0] - '0') * 10 + (currentDate[1] - '0');
+    int month = (currentDate[3] - '0') * 10 + (currentDate[4] - '0');
+    int year = (currentDate[6] - '0') * 1000 + (currentDate[7] - '0') * 100 + (currentDate[8] - '0') * 10 + (currentDate[9] - '0');
+
+    day++;
+    if ((month == 2 && ((year % 4 == 0 && day > 29) || (year % 4 != 0 && day > 28))) ||
+        (month == 4 || month == 6 || month == 9 || month == 11) && day > 30 ||
+        day > 31) {
+        day = 1;
+        month++;
+        if (month > 12) {
+            month = 1;
+            year++;
+        }
+    }
+
+    currentDate[0] = (day / 10) + '0';
+    currentDate[1] = (day % 10) + '0';
+    currentDate[3] = (month / 10) + '0';
+    currentDate[4] = (month % 10) + '0';
+    currentDate[6] = (year / 1000) + '0';
+    currentDate[7] = ((year / 100) % 10) + '0';
+    currentDate[8] = ((year / 10) % 10) + '0';
+    currentDate[9] = (year % 10) + '0';
+
+    cout << "End of the day. The date is now updated to: " << currentDate << endl;
 }
 
 void addToWarehouse() {
@@ -392,7 +438,7 @@ void managerMenu() {
             showRevenue();
             break;
         case 10:
-            //showDailyReport();
+            showDailyReport();
             break;
         case 11:
             //showAllRevenuesFromDateToNow();
