@@ -143,6 +143,14 @@ void addMenuItem() {
     menuPrices[menuSize] = price;
     menuSize++;
     cout << "Item added to menu.\n";
+
+    ofstream menuFile("menu.txt");
+    if (!menuFile) {
+        cout << "Error: Unable to save menu.\n";
+        return;
+    }
+    menuFile << item << " " << price << endl;
+    menuFile.close();
 }
 
 void removeMenuItem() {
@@ -162,6 +170,17 @@ void removeMenuItem() {
     }
     menuSize--;
     cout << "Item removed from menu.\n";
+
+    //overwriting the file
+    ofstream menuFile("menu.txt");
+    if (!menuFile) {
+        cout << "Error: Unable to save menu.\n";
+        return;
+    }
+    for (int i = 0; i < menuSize; i++) {
+        menuFile << menu[i] << " " << menuPrices[i] << endl;
+    }
+    menuFile.close();
 }
 
 void showOrdersSorted() {
@@ -314,6 +333,16 @@ void addToWarehouse() {
 
         intToStr(currentQuantity, warehouse[index][1]);
         cout << "Product quantity updated.\n";
+
+        ofstream warehouseFile("warehouse.txt");
+        if (!warehouseFile) {
+            cout << "Error: Unable to save warehouse.\n";
+            return;
+        }
+        for (int i = 0; i < warehouseSize; i++) {
+            warehouseFile << warehouse[i][0] << " " << warehouse[i][1] << endl;
+        }
+        warehouseFile.close();
     }
 }
 
@@ -349,6 +378,16 @@ void removeFromWarehouse() {
     intToStr(currentQuantity, warehouse[index][1]);
 
     cout << "Product removed successfully.\n";
+
+    ofstream warehouseFile("warehouse.txt");
+    if (!warehouseFile) {
+        cout << "Error: Unable to save warehouse.\n";
+        return;
+    }
+    for (int i = 0; i < warehouseSize; i++) {
+        warehouseFile << warehouse[i][0] << " " << warehouse[i][1] << endl;
+    }
+    warehouseFile.close();
 }
 
 void cancelOrder() {
@@ -372,6 +411,16 @@ void cancelOrder() {
     }
     orderCount--;
     cout << "Order canceled successfully.\n";
+
+    ofstream ordersFile("orders.txt");
+    if (!ordersFile) {
+        cout << "Error: Unable to save orders.\n";
+        return;
+    }
+    for (int i = 0; i < orderCount; i++) {
+        ordersFile << orders[i][0] << " " << orders[i][1] << endl;
+    }
+    ordersFile.close();
 }
 
 void addOrder() {
@@ -397,6 +446,14 @@ void addOrder() {
 
     dailyRevenue += menuPrices[index];
     cout << "Order added successfully.\n";
+
+    ofstream ordersFile("orders.txt", ios::app);
+    if (!ordersFile) {
+        cout << "Error: Unable to save orders.\n";
+        return;
+    }
+    ordersFile << item << " " << currentDate << endl;
+    ordersFile.close();
 }
 
 void showMenu() {
