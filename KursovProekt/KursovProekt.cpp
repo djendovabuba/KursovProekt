@@ -63,6 +63,57 @@ void intToStr(int number, char* str) {
     }
 }
 
+int my_strlen(const char* str) {
+
+    size_t counter = 0;
+
+    while (str[counter++] != '\0');
+
+    return counter--;
+}
+
+bool isValidDate(const char* date) {
+    // format check DD.MM.YYYY
+    if (my_strlen(date) != 10 || date[2] != '.' || date[5] != '.') {
+        return false;
+    }
+
+    int day = (date[0] - '0') * 10 + (date[1] - '0');
+    int month = (date[3] - '0') * 10 + (date[4] - '0');
+    int year = (date[6] - '0') * 1000 + (date[7] - '0') * 100 + (date[8] - '0') * 10 + (date[9] - '0');
+
+    if (year < 2000 || year > 9999 || month < 1 || month > 12) {
+        return false;
+    }
+
+    int daysInMonth;
+    switch (month) {
+    case 1: 
+    case 3: 
+    case 5: 
+    case 7: 
+    case 8: 
+    case 10: 
+    case 12:
+        daysInMonth = 31; 
+        break;
+    case 4: 
+    case 6: 
+    case 9: 
+    case 11:
+        daysInMonth = 30; 
+        break;
+    case 2:
+        daysInMonth = (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) ? 29 : 28;
+        break;
+    default:
+        return false;
+    }
+
+    return day >= 1 && day <= daysInMonth;
+}
+
+
 int findInMenu(const char* item) {
     for (int i = 0; i < menuSize; i++) {
         if (my_strcmp(menu[i], item) == 0) 
@@ -162,7 +213,7 @@ void showOrdersSorted() {
 
 void showDailyReport() {
     // save revenue for this date
-    ofstream revenueFile("revenues.txt", ios::app);
+    ofstream revenueFile("revenues.txt");
     if (revenueFile) {
         revenueFile << currentDate << " " << dailyRevenue << endl;
         revenueFile.close();
@@ -218,8 +269,8 @@ void showRevenuesFromDate(const char* startDate) {
     bool hasRevenues = false;
 
     while (revenueFile >> date >> revenue) {
-        if (strcmp(date, startDate) >= 0) {
-            cout << date << ": " << revenue << " ыт.\n";
+        if (my_strcmp(date, startDate) >= 0) {
+            cout << date << ": " << revenue << " lv.\n";
             hasRevenues = true;
         }
     }
@@ -467,9 +518,19 @@ void managerMenu() {
         case 10:
             showDailyReport();
             break;
-        case 11:
-            showAllRevenuesFromDate();
-            break;
+        case 11: {
+            char startDate[11];
+            cout << "Enter start date (DD.MM.YYYY): ";
+            cin >> startDate;
+
+            if (!isValidDate(startDate)) {
+                cout << "Invalid date. Please try again.\n";
+            }
+            else {
+                showRevenuesFromDate(startDate);
+                break;
+            }
+        }
         case 12:
             addMenuItem();
             break;
@@ -483,7 +544,7 @@ void managerMenu() {
             cout << "Invalid choice!\n";
         }
     } while (choice != 0);
-}
+    }
 
 int main()
 {
