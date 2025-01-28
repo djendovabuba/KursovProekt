@@ -1,20 +1,56 @@
 #include <iostream>
 #include <fstream>
+#include <string>
+#include <sstream>
 
 using namespace std;
 
-char currentDate[11] = "01.01.2025";// Текуща дата
-double dailyRevenue = 0;// Оборот за деня
+char currentDate[11] = "01.01.2025";
+double dailyRevenue = 0; 
 
-char menu[50][30];// Меню (до 50 артикула с име до 30 символа)
-double menuPrices[50];// Цени на артикулите
-int menuSize = 0;// Брой артикули в менюто
+struct MenuItem {
+    char name[50]; // Dish name
+    double price;  // Price of the dish
+    char requiredProducts[5][30]; // Required products (up to 5)
+    int requiredQuantities[5];     // Corresponding quantities
+    int productCount;               // Number of products required
+};
 
-char orders[100][2][30];// Поръчки (до 100): [име на артикул][дата]
-int orderCount = 0;// Брой поръчки
+struct Order {
+    char itemName[50]; // Name of the ordered item
+    char orderDate[11]; // Order date in DD.MM.YYYY format
+};
 
-char warehouse[50][2][30];// Склад: [име на продукт][количество]
-int warehouseSize = 0;// Брой продукти в склада
+MenuItem menu[50]; // Array of menu items
+Order orders[100]; // Array of orders
+int menuSize = 0;  // Number of items in the menu
+int orderCount = 0; // Number of orders placed
+
+char warehouse[50][2][30];// [name of the item][quantity]
+int warehouseSize = 0;
+
+double stringToDouble(const char* str) {
+    double result = 0.0;
+    double fraction = 0.1;
+    bool isFractional = false;
+
+    for (int i = 0; str[i] != '\0'; i++) {
+        if (str[i] == '.') {
+            isFractional = true;
+            continue;
+        }
+
+        if (!isFractional) {
+            result = result * 10 + (str[i] - '0');
+        }
+        else {
+            result += (str[i] - '0') * fraction;
+            fraction *= 0.1;
+        }
+    }
+
+    return result;
+}
 
 char* my_strcpy(char* dest,const char* src) {
     if (dest == nullptr)
@@ -27,6 +63,7 @@ char* my_strcpy(char* dest,const char* src) {
     return dest;
 }
 
+// compareStrings
 int my_strcmp(const char* str1,const char* str2) {
     unsigned char c1, c2;
     int diff;
@@ -63,13 +100,23 @@ void intToStr(int number, char* str) {
     }
 }
 
+int stringToInt(const char* str) {
+    int result = 0;
+    for (int i = 0; str[i] != '\0'; i++) {
+        result = result * 10 + (str[i] - '0');
+    }
+    return result;
+}
+
+// stringLength
 int my_strlen(const char* str) {
 
     size_t counter = 0;
 
     while (str[counter++] != '\0');
+    counter--;
 
-    return counter--;
+    return counter;
 }
 
 bool isValidDate(const char* date) {
@@ -114,373 +161,647 @@ bool isValidDate(const char* date) {
 }
 
 
-int findInMenu(const char* item) {
-    for (int i = 0; i < menuSize; i++) {
-        if (my_strcmp(menu[i], item) == 0) 
-            return i;
+void loadOrders() {
+    ifstream ordersFile("orders.txt");
+    if (!ordersFile) {
+        cout << "Error: Unable to read orders file.\n";
+        return;
     }
-    return 0; // Not found
+
+    while (!ordersFile.eof()) {
+        char line[100];
+        ordersFile.getline(line, sizeof(line));
+
+        char* colonPos = strchr(line, ':');
+
+        if (!colonPos) continue;
+
+        *colonPos = '\0'; // Split item name and order date
+
+        my_strcpy(orders[orderCount].itemName, line); // Copy item name
+        my_strcpy(orders[orderCount].orderDate, colonPos + 1); // Copy order date
+
+        orderCount++;
+
+        if (orderCount >= 100)
+            break; // Limit to max size of orders array
+    }
+
+    ordersFile.close();
 }
+
+void loadWarehouse() {
+    ifstream file("warehouse.txt");
+
+    if (!file) {
+        cout << "Error: Unable to open warehouse file.\n";
+        return;
+    }
+
+    while (!file.eof()) {
+        char line[100];
+        file.getline(line, sizeof(line));
+
+        char* colonPos = strchr(line, ':');
+
+        if (!colonPos) continue;
+
+        *colonPos = '\0'; // Split name and quantity
+
+        my_strcpy(warehouse[warehouseSize][0], line);           // Product name
+        my_strcpy(warehouse[warehouseSize][1], colonPos + 1);   // Quantity
+
+        warehouseSize++;
+
+        if (warehouseSize >= 50) break; // Limit to max size of warehouse array
+    }
+
+    file.close();
+}
+
+void loadMenu() {
+    ifstream menuFile("menu.txt");
+
+    if (!menuFile) {
+        cout << "Error: Unable to read menu file.\n";
+        return;
+    }
+
+    string line;
+    while (getline(menuFile, line)) {
+        istringstream stream(line);
+
+        // Read dish name until ':'
+        stream.getline(menu[menuSize].name, sizeof(menu[menuSize].name), ':');
+
+        // Read price
+        string priceStr;
+        getline(stream, priceStr, ':');
+        menu[menuSize].price = stringToDouble(priceStr.c_str()); // Convert price to double
+
+        // Read products and quantities
+        int productCount = 0;
+        string productInput;
+
+        while (getline(stream, productInput, '/')) { // Use '/' to separate products
+            size_t colonPos = productInput.find(':');
+            if (colonPos == string::npos) continue;
+
+            string productName = productInput.substr(0, colonPos);
+            string quantityStr = productInput.substr(colonPos + 1);
+
+            my_strcpy(menu[menuSize].requiredProducts[productCount], productName.c_str());
+            menu[menuSize].requiredQuantities[productCount] = stringToInt(quantityStr.c_str());
+            productCount++;
+            if (productCount >= 5) break; // Limit to 5 products
+        }
+
+        menu[menuSize].productCount = productCount; // Set number of products for this item
+        menuSize++; // Increment number of dishes in the menu
+    }
+
+    menuFile.close();
+}
+
+
 
 int findInWarehouse(const char* item) {
     for (int i = 0; i < warehouseSize; i++) {
         if (my_strcmp(warehouse[i][0], item) == 0) 
             return i;
     }
-    return 0; // Not found
+    return -1; // Not found
 }
 
-void addMenuItem() {
-    char item[30];
-    double price;
+int findInMenu(const char* itemName) {
+    for (int i = 0; i < menuSize; i++) {
+        if (my_strcmp(menu[i].name, itemName) == 0) {
+            return i; // Return the index if the item is found
+        }
+    }
+    return -1; // Return -1 if the item is not found
+}
 
-    cout << "Enter item name: ";
-    cin >> item;
-    cout << "Enter item price: ";
-    cin >> price;
-
-    my_strcpy(menu[menuSize], item);
-    menuPrices[menuSize] = price;
-    menuSize++;
-    cout << "Item added to menu.\n";
-
+void saveMenu() {
     ofstream menuFile("menu.txt");
+
     if (!menuFile) {
         cout << "Error: Unable to save menu.\n";
         return;
     }
-    menuFile << item << " " << price << endl;
+
+    for (int i = 0; i < menuSize; i++) {
+        menuFile << menu[i].name << ":" << menu[i].price << ":"; // Write name and price
+
+        for (int j = 0; j < menu[i].productCount; j++) {
+            menuFile << menu[i].requiredProducts[j] << ":"
+                << menu[i].requiredQuantities[j]; // Write product and quantity
+            if (j < menu[i].productCount - 1) {
+                menuFile << "/"; // Separate products with '/'
+            }
+        }
+
+        menuFile << endl; // New line after each item
+    }
+
     menuFile.close();
 }
 
-void removeMenuItem() {
-    char item[30];
-    cout << "Enter item name to remove: ";
-    cin >> item;
+void saveWarehouse() {
+    ofstream warehouseFile("warehouse.txt");
+    if (!warehouseFile) {
+        cout << "Error: Unable to save warehouse.\n";
+        return;
+    }
 
-    int index = findInMenu(item);
-    if (index == 0) {
+    for (int i = 0; i < warehouseSize; i++) {
+        warehouseFile << warehouse[i][0] << ":" << warehouse[i][1] << endl; // Format: Product Name:Quantity
+    }
+
+    warehouseFile.close();
+}
+
+void saveOrders() {
+    ofstream ordersFile("orders.txt");
+    if (!ordersFile) {
+        cout << "Error: Unable to save orders.\n";
+        return;
+    }
+
+    for (int i = 0; i < orderCount; i++) {
+        ordersFile << orders[i].itemName << ":" << orders[i].orderDate << endl;
+    }
+
+    ordersFile.close();
+}
+
+
+
+void addMenuItem() {
+    char input[256];
+
+    cout << "Enter item details (Format: Dish Name:Price:Product1:Quantity1/Product2:Quantity2...): ";
+    cin.ignore();
+    cin.getline(input, sizeof(input));
+
+    // Parse the input using a string stream
+    istringstream stream(input);
+
+    // Read dish name until ':'
+    stream.getline(menu[menuSize].name, sizeof(menu[menuSize].name), ':');
+
+    // Read price
+    string priceStr;
+    getline(stream, priceStr, ':');
+    menu[menuSize].price = stringToDouble(priceStr.c_str()); // Convert price to double
+
+    // Read products and quantities
+    int productCount = 0;
+    string productInput;
+
+    while (getline(stream, productInput, '/')) { // Use '/' to separate products
+        if (productCount >= 5) break; // Limit to 5 products
+
+        // Find the position of the colon separator
+        size_t colonPos = productInput.find(':');
+        if (colonPos == string::npos) {
+            cout << "Invalid format for product and quantity. Use 'Product:Quantity'.\n";
+            return;
+        }
+
+        string productName = productInput.substr(0, colonPos);
+        string quantityStr = productInput.substr(colonPos + 1);
+
+        if (productName.empty() || quantityStr.empty()) {
+            cout << "Invalid format for product and quantity.\n";
+            return;
+        }
+
+        // Copy product name and quantity into the menu structure
+        my_strcpy(menu[menuSize].requiredProducts[productCount], productName.c_str());
+        menu[menuSize].requiredQuantities[productCount] = stringToInt(quantityStr.c_str());
+
+        productCount++;
+    }
+
+    menu[menuSize].productCount = productCount; // Set number of products for this item
+
+    menuSize++;
+    cout << "Item added to menu: " << menu[menuSize - 1].name << endl;
+
+    saveMenu(); // Save updated menu to file
+}
+
+void removeMenuItem() {
+    char itemName[50];
+    cout << "Enter the name of the item to remove: ";
+    cin.ignore();
+    cin.getline(itemName, sizeof(itemName));
+
+    int index = -1;
+
+    // Find the item in the menu
+    for (int i = 0; i < menuSize; i++) {
+        if (my_strcmp(menu[i].name, itemName)) {
+            index = i;
+            break;
+        }
+    }
+
+    if (index == -1) {
         cout << "Item not found in the menu.\n";
         return;
     }
 
+    // Shift remaining items down to remove the item
     for (int i = index; i < menuSize - 1; i++) {
-        my_strcpy(menu[i], menu[i + 1]);
-        menuPrices[i] = menuPrices[i + 1];
-    }
-    menuSize--;
-    cout << "Item removed from menu.\n";
-
-    //overwriting the file
-    ofstream menuFile("menu.txt");
-    if (!menuFile) {
-        cout << "Error: Unable to save menu.\n";
-        return;
-    }
-    for (int i = 0; i < menuSize; i++) {
-        menuFile << menu[i] << " " << menuPrices[i] << endl;
-    }
-    menuFile.close();
-}
-
-void showOrdersSorted() {
-    // copying orders
-    char sortedOrders[100][30];
-    int orderCounts[100] = { 0 };
-    int sortedOrderCount = 0;
-
-    for (int i = 0; i < orderCount; i++) {
-        bool found = false;
-        for (int j = 0; j < sortedOrderCount; j++) {
-            if (my_strcmp(orders[i][0], sortedOrders[j]) == 0) {
-                orderCounts[j]++;
-                found = true;
-                break;
-            }
-        }
-        if (!found) {
-            my_strcpy(sortedOrders[sortedOrderCount], orders[i][0]);
-            orderCounts[sortedOrderCount] = 1;
-            sortedOrderCount++;
-        }
+        menu[i] = menu[i + 1];
     }
 
-    // alphabetical sorting
-    for (int i = 0; i < sortedOrderCount - 1; i++) {
-        for (int j = i + 1; j < sortedOrderCount; j++) {
-            if (my_strcmp(sortedOrders[i], sortedOrders[j]) > 0) {
-                char temp[30];
-                int tempCount;
+    menuSize--; // Decrease size of menu
+    cout << "Item removed from menu: " << itemName << endl;
 
-                my_strcpy(temp, sortedOrders[i]);
-                my_strcpy(sortedOrders[i], sortedOrders[j]);
-                my_strcpy(sortedOrders[j], temp);
-
-                tempCount = orderCounts[i];
-                orderCounts[i] = orderCounts[j];
-                orderCounts[j] = tempCount;
-            }
-        }
-    }
-
-    // showing sorted orders
-    cout << "Sorted orders:\n";
-    for (int i = 0; i < sortedOrderCount; i++) {
-        cout << sortedOrders[i] << ": " << orderCounts[i] << endl;
-    }
-}
-
-void showDailyReport() {
-    // save revenue for this date
-    ofstream revenueFile("revenues.txt");
-    if (revenueFile) {
-        revenueFile << currentDate << " " << dailyRevenue << endl;
-        revenueFile.close();
-    }
-    else {
-        cout << "Error: Unable to save daily revenue.\n";
-        return;
-    }
-
-    // reset daily revenue
-    dailyRevenue = 0;
-
-    // update the date
-    int day = (currentDate[0] - '0') * 10 + (currentDate[1] - '0');
-    int month = (currentDate[3] - '0') * 10 + (currentDate[4] - '0');
-    int year = (currentDate[6] - '0') * 1000 + (currentDate[7] - '0') * 100 + (currentDate[8] - '0') * 10 + (currentDate[9] - '0');
-
-    day++;
-    if ((month == 2 && ((year % 4 == 0 && day > 29) || (year % 4 != 0 && day > 28))) ||
-        (month == 4 || month == 6 || month == 9 || month == 11) && day > 30 ||
-        day > 31) {
-        day = 1;
-        month++;
-        if (month > 12) {
-            month = 1;
-            year++;
-        }
-    }
-
-    currentDate[0] = (day / 10) + '0';
-    currentDate[1] = (day % 10) + '0';
-    currentDate[3] = (month / 10) + '0';
-    currentDate[4] = (month % 10) + '0';
-    currentDate[6] = (year / 1000) + '0';
-    currentDate[7] = ((year / 100) % 10) + '0';
-    currentDate[8] = ((year / 10) % 10) + '0';
-    currentDate[9] = (year % 10) + '0';
-
-    cout << "End of the day. The date is now updated to: " << currentDate << endl;
-}
-
-void showRevenuesFromDate(const char* startDate) {
-    ifstream revenueFile("revenues.txt");
-    if (!revenueFile) {
-        cout << "Error: Unable to read revenues file.\n";
-        return;
-    }
-
-    cout << "Revenues from " << startDate << " to now:\n";
-
-    char date[11];
-    double revenue;
-    bool hasRevenues = false;
-
-    while (revenueFile >> date >> revenue) {
-        if (my_strcmp(date, startDate) >= 0) {
-            cout << date << ": " << revenue << " lv.\n";
-            hasRevenues = true;
-        }
-    }
-
-    if (!hasRevenues) {
-        cout << "No revenues found for the given period.\n";
-    }
-
-    revenueFile.close();
+    saveMenu(); // Save updated menu to file
 }
 
 void addToWarehouse() {
-    char product[30];
-    int quantity;
+    string input;
+    cout << "Enter product details (Format: Product Name:Quantity): ";
+    cin.ignore();
+    getline(cin, input);
 
-    cout << "Enter product name: ";
-    cin >> product;
-    cout << "Enter quantity to add: ";
-    cin >> quantity;
+    // Find the position of the colon
+    size_t colonPos = input.find(':');
+    if (colonPos == string::npos) {
+        cout << "Invalid format. Use 'Product Name:Quantity'.\n";
+        return;
+    }
 
-    int index = findInWarehouse(product);
+    // Extract product name and quantity
+    string productName = input.substr(0, colonPos);
+    string quantityStr = input.substr(colonPos + 1);
 
-    if (index == 0) {
-        // adding new product
-        my_strcpy(warehouse[warehouseSize][0], product);
+    if (productName.empty() || quantityStr.empty()) {
+        cout << "Invalid format. Product name or quantity is missing.\n";
+        return;
+    }
 
+    // Convert quantity to integer
+    int quantity = atoi(quantityStr.c_str());
+
+    // Check if the product already exists in the warehouse
+    int index = -1;
+    for (int i = 0; i < warehouseSize; i++) {
+        if (my_strcmp(warehouse[i][0], productName.c_str()) == 0) {
+            index = i;
+            break;
+        }
+    }
+
+    if (index == -1) { // Product not found, add new product
+        my_strcpy(warehouse[warehouseSize][0], productName.c_str());
         intToStr(quantity, warehouse[warehouseSize][1]);
         warehouseSize++;
         cout << "Product added to warehouse.\n";
     }
-    else {
-        // increase in quantity
-        int currentQuantity = 0;
-        char* ptr = warehouse[index][1];
-        while (*ptr) {
-            currentQuantity = currentQuantity * 10 + (*ptr - '0');
-            ptr++;
-        }
-
+    else { // Update existing product quantity
+        int currentQuantity = atoi(warehouse[index][1]);
         currentQuantity += quantity;
 
         intToStr(currentQuantity, warehouse[index][1]);
         cout << "Product quantity updated.\n";
-
-        ofstream warehouseFile("warehouse.txt");
-        if (!warehouseFile) {
-            cout << "Error: Unable to save warehouse.\n";
-            return;
-        }
-        for (int i = 0; i < warehouseSize; i++) {
-            warehouseFile << warehouse[i][0] << " " << warehouse[i][1] << endl;
-        }
-        warehouseFile.close();
     }
+
+    saveWarehouse(); // Save updated warehouse data
 }
 
 void removeFromWarehouse() {
-    char product[30];
-    int quantity;
+    string input;
+    cout << "Enter product name and quantity to remove (Format: Product Name:Quantity): ";
+    cin.ignore();
+    getline(cin, input);
 
-    cout << "Enter product name: ";
-    cin >> product;
-    cout << "Enter quantity to remove: ";
-    cin >> quantity;
+    // Find the position of the colon
+    size_t colonPos = input.find(':');
+    if (colonPos == string::npos) {
+        cout << "Invalid format. Use 'Product Name:Quantity'.\n";
+        return;
+    }
 
-    int index = findInWarehouse(product);
-    if (index == 0) {
+    // Extract product name and quantity
+    string productName = input.substr(0, colonPos);
+    string quantityStr = input.substr(colonPos + 1);
+
+    if (productName.empty() || quantityStr.empty()) {
+        cout << "Invalid format. Product name or quantity is missing.\n";
+        return;
+    }
+
+    // Convert quantity to integer
+    int quantity = atoi(quantityStr.c_str());
+
+    // Check if the product exists in the warehouse
+    int index = findInWarehouse(productName.c_str());
+
+    if (index == -1) { // Product not found
         cout << "Product not found in the warehouse.\n";
         return;
     }
 
-    int currentQuantity = 0;
-    char* ptr = warehouse[index][1];
-    while (*ptr) {
-        currentQuantity = currentQuantity * 10 + (*ptr - '0');
-        ptr++;
-    }
+    int currentQuantity = stringToInt(warehouse[index][1]);
 
-    if (quantity > currentQuantity) {
+    if (quantity > currentQuantity) { // Not enough stock
         cout << "Not enough stock to remove.\n";
         return;
     }
 
     currentQuantity -= quantity;
 
-    intToStr(currentQuantity, warehouse[index][1]);
-
-    cout << "Product removed successfully.\n";
-
-    ofstream warehouseFile("warehouse.txt");
-    if (!warehouseFile) {
-        cout << "Error: Unable to save warehouse.\n";
-        return;
+    if (currentQuantity == 0) { // Remove product from array if no stock left
+        for (int i = index; i < warehouseSize - 1; i++) {
+            my_strcpy(warehouse[i][0], warehouse[i + 1][0]);
+            my_strcpy(warehouse[i][1], warehouse[i + 1][1]);
+        }
+        warehouseSize--;
+        cout << "Product removed from warehouse.\n";
     }
-    for (int i = 0; i < warehouseSize; i++) {
-        warehouseFile << warehouse[i][0] << " " << warehouse[i][1] << endl;
+    else {
+        intToStr(currentQuantity, warehouse[index][1]);
+        cout << "Product quantity updated.\n";
     }
-    warehouseFile.close();
+
+    saveWarehouse(); // Save updated quantities or removal
 }
 
-void cancelOrder() {
-    int index;
-    cout <<  "Enter index of the order to cancel:";
-    cin >> index;
-
-    if (index<1 || index>orderCount) {
-        cout << "Invalid order index!";
-        return;
-    }
-    //reduction in daily revenue
-    int menuIndex = findInMenu(orders[index - 1][0]);
-    if (menuIndex != 0) {
-        dailyRevenue -= menuPrices[menuIndex];
-    }
-    //cancel order
-    for (int i = index - 1; i < orderCount - 1; i++) {
-        my_strcpy(orders[i][0], orders[i + 1][0]);
-        my_strcpy(orders[i][1], orders[i + 1][1]);
-    }
-    orderCount--;
-    cout << "Order canceled successfully.\n";
-
-    ofstream ordersFile("orders.txt");
-    if (!ordersFile) {
-        cout << "Error: Unable to save orders.\n";
-        return;
-    }
+void showOrders() {
+    cout << "Current Orders:\n";
     for (int i = 0; i < orderCount; i++) {
-        ordersFile << orders[i][0] << " " << orders[i][1] << endl;
+        cout << "Item: " << orders[i].itemName << ", Date: " << orders[i].orderDate << endl;
     }
-    ordersFile.close();
 }
 
-void addOrder() {
-    char item[30];
-    cout << "Enter item name: ";
-    cin >> item;
+void showOrdersSorted() {
+    // Bubble sort for alphabetical order based on itemName
+    for (int i = 0; i < orderCount - 1; ++i) {
+        for (int j = 0; j < orderCount - i - 1; ++j) {
+            if (strcmp(orders[j].itemName, orders[j + 1].itemName) > 0) {
+                // Swap the orders if they are out of order
+                Order temp = orders[j];
+                orders[j] = orders[j + 1];
+                orders[j + 1] = temp;
+            }
+        }
+    }
 
-    int index = findInMenu(item);
-    if (index == 0) {
-        cout << "The item does not exist in the menu.\n";
+    // Display sorted orders
+    std::cout << "Sorted Orders:\n";
+    for (int i = 0; i < orderCount; i++) {
+        std::cout << "Item: " << orders[i].itemName << ", Date: " << orders[i].orderDate << std::endl;
+    }
+}
+
+// call: showRevenue(dateNow());
+void showDailyReport() {
+    double dailyRevenue = 0;
+    cout << "Daily Report for " << currentDate << ":\n";
+    cout << "Orders:\n";
+
+    bool hasOrders = false;
+
+    for (int i = 0; i < orderCount; i++) {
+        if (my_strcmp(orders[i].orderDate, currentDate) == 0) {
+            hasOrders = true;
+            cout << "Item: " << orders[i].itemName << ", Date: " << orders[i].orderDate << endl;
+
+            // Find the corresponding menu item to get its price
+            int menuIndex = findInMenu(orders[i].itemName);
+            if (menuIndex != -1) {
+                dailyRevenue += menu[menuIndex].price; // Add price to daily revenue
+            }
+        }
+    }
+
+    if (!hasOrders) {
+        cout << "No orders found for today.\n";
+    }
+    else {
+        cout << "Total Revenue for " << currentDate << ": " << dailyRevenue << "lv." << endl;
+    }
+
+    //update date
+}
+
+void showRevenue() {
+    double totalRevenue = 0;
+
+    for (int i = 0; i < orderCount; i++) {
+        int index = -1;
+
+        // Find the order item in the menu
+        for (int j = 0; j < menuSize; j++) {
+            if (my_strcmp(menu[j].name, orders[i].itemName) == 0) { // Use == 0 for comparison
+                index = j;
+                break;
+            }
+        }
+
+        if (index != -1) {
+            totalRevenue += menu[index].price; // Add price to total revenue
+        }
+    }
+
+    cout << "Total Revenue: " << totalRevenue << "lv." << endl;
+}
+
+void showRevenuesFromDate(const char* startDate) {
+    double totalRevenue = 0;
+
+    // Validate date format (DD.MM.YYYY)
+    if (isValidDate(startDate)) {
+        cout << "Invalid input for date!";
         return;
     }
 
-    int warehouseIndex = findInWarehouse(item);
-    if (warehouseIndex == 0) {
-        cout << "this item is out of stock.\n";
-        return;
+    // Calculate total revenue for the specified date
+    for (int i = 0; i < orderCount; i++) {
+        if (my_strcmp(orders[i].orderDate, startDate)) {
+            int index = findInMenu(orders[i].itemName);
+            if (index != -1) {
+                totalRevenue += menu[index].price; // Add price to total revenue
+            }
+        }
     }
 
-    my_strcpy(orders[orderCount][0], item);
-    my_strcpy(orders[orderCount][1], currentDate);
-    orderCount++;
-
-    dailyRevenue += menuPrices[index];
-    cout << "Order added successfully.\n";
-
-    ofstream ordersFile("orders.txt", ios::app);
-    if (!ordersFile) {
-        cout << "Error: Unable to save orders.\n";
-        return;
-    }
-    ordersFile << item << " " << currentDate << endl;
-    ordersFile.close();
+    cout << "Total Revenue for " << startDate << "->" << totalRevenue << "lv." << endl;
 }
 
 void showMenu() {
     cout << "Menu:\n";
     for (int i = 0; i < menuSize; i++) {
-        cout << i + 1 << ". " << menu[i] << " - " << menuPrices[i] << " лв.\n";
-    }
-}
+        cout << i + 1 << ". " << menu[i].name << " - $" << menu[i].price << endl;
 
-void showOrders() {
-    cout << "Orders:\n";
-    for (int i = 0; i < orderCount; i++) {
-        cout << i + 1 << ". " << orders[i][0] << " - " << orders[i][1] << endl;
+        for (int j = 0; j < menu[i].productCount; j++) {
+            cout << "   Requires: "
+                << menu[i].requiredProducts[j]
+                << " (Quantity: "
+                << menu[i].requiredQuantities[j]
+                << ")"
+                << endl;
+        }
     }
 }
 
 void showProductsQuantity() {
-    cout << "Warehouse stock:\n";
+    cout << "Warehouse Products Quantity:\n";
     for (int i = 0; i < warehouseSize; i++) {
         cout << warehouse[i][0] << ": " << warehouse[i][1] << endl;
     }
 }
 
 
-void showRevenue() {
-    cout << "Daily revenue: " << dailyRevenue << " лв.\n";
+
+
+void cancelOrder() {
+    char itemName[50];
+    cout << "Enter the name of the item to cancel: ";
+    cin.ignore();
+    cin.getline(itemName, sizeof(itemName));
+
+    int orderIndex = -1;
+
+    // Find the order by item name
+    for (int i = 0; i < orderCount; i++) {
+        if (my_strcmp(orders[i].itemName, itemName) == 0) {
+            orderIndex = i;
+            break;
+        }
+    }
+
+    if (orderIndex == -1) {
+        cout << "Order not found.\n";
+        return;
+    }
+
+    // Update warehouse quantities based on the canceled order
+    for (int i = 0; i < menuSize; i++) {
+        if (my_strcmp(menu[i].name, orders[orderIndex].itemName) == 0) {
+            for (int j = 0; j < menu[i].productCount; j++) {
+                int productIndex = findInWarehouse(menu[i].requiredProducts[j]);
+
+                if (productIndex != -1) {
+                    // Increase quantity in warehouse
+                    int currentQuantity = stringToInt(warehouse[productIndex][1]);
+                    currentQuantity += menu[i].requiredQuantities[j];
+
+                    // Update warehouse quantity
+                    intToStr(currentQuantity, warehouse[productIndex][1]);
+                }
+            }
+            break;
+        }
+    }
+
+    // Remove the order by shifting remaining orders down
+    for (int i = orderIndex; i < orderCount - 1; i++) {
+        orders[i] = orders[i + 1];
+    }
+
+    orderCount--; // Decrease number of orders
+    cout << "Order canceled successfully.\n";
+
+    saveOrders();     // Save updated orders to file
+    saveWarehouse();  // Save updated warehouse data to file
 }
+
+
+void addOrder() {
+    char itemName[50];
+    cout << "Enter the name of the item to order: ";
+    cin.ignore();
+    cin.getline(itemName, sizeof(itemName));
+
+    int index = -1;
+
+    // Find the menu item by name
+    for (int i = 0; i < menuSize; i++) {
+        if (my_strcmp(menu[i].name, itemName) == 0) {
+            index = i;
+            break;
+        }
+    }
+
+    if (index == -1) {
+        cout << "Item not found in the menu.\n";
+        return;
+    }
+
+    bool canFulfillOrder = true;
+
+    // Check inventory for each required product
+    for (int i = 0; i < menu[index].productCount; i++) {
+        int productIndex = -1;
+
+        // Find the product in the warehouse
+        for (int j = 0; j < warehouseSize; j++) {
+            if (my_strcmp(warehouse[j][0], menu[index].requiredProducts[i]) == 0) {
+                productIndex = j;
+                break;
+            }
+        }
+
+        // Check if product exists and has enough quantity
+        if (productIndex == -1 || stringToInt(warehouse[productIndex][1]) < menu[index].requiredQuantities[i]) {
+            cout << "Not enough quantity of " << menu[index].requiredProducts[i]
+                << " in warehouse to fulfill this order.\n";
+            canFulfillOrder = false;
+            break;
+        }
+    }
+
+    if (!canFulfillOrder) return; // Exit if any product is unavailable
+
+    // Deduct required quantities from warehouse
+    for (int i = 0; i < menu[index].productCount; i++) {
+        int productIndex = -1;
+
+        // Find the product in the warehouse again
+        for (int j = 0; j < warehouseSize; j++) {
+            if (my_strcmp(warehouse[j][0], menu[index].requiredProducts[i]) == 0) {
+                productIndex = j;
+                break;
+            }
+        }
+
+        // Deduct quantity
+        int currentQuantity = stringToInt(warehouse[productIndex][1]);
+        currentQuantity -= menu[index].requiredQuantities[i];
+
+        // Ensure quantity does not go negative
+        if (currentQuantity < 0) {
+            cout << "Error: Quantity cannot be negative after deduction.\n";
+            return;
+        }
+
+        // Update warehouse quantity as a string
+        intToStr(currentQuantity, warehouse[productIndex][1]);
+    }
+
+    // Add order to orders array
+    my_strcpy(orders[orderCount].itemName, itemName);
+
+    // currentDate should be updated elsewhere
+    my_strcpy(orders[orderCount].orderDate, currentDate);
+
+    orderCount++;
+
+    cout << "Order added successfully.\n";
+
+    saveOrders();     // Save updated orders to file
+    saveWarehouse();  // Save updated warehouse data to file
+}
+
+
+
 
 void waiterMenu() {
     int choice;
@@ -601,7 +922,7 @@ void managerMenu() {
             cout << "Invalid choice!\n";
         }
     } while (choice != 0);
-    }
+}
 
 int main()
 {
