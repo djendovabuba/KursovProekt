@@ -29,6 +29,10 @@ int orderCount = 0; // Number of orders placed
 char warehouse[50][2][30];// [name of the item][quantity]
 int warehouseSize = 0;
 
+bool isLeapYear(int year) {
+    return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+}
+
 double stringToDouble(const char* str) {
     double result = 0.0;
     double fraction = 0.1;
@@ -119,47 +123,106 @@ int my_strlen(const char* str) {
     return counter;
 }
 
-bool isValidDate(const char* date) {
-    // format check DD.MM.YYYY
-    if (my_strlen(date) != 10 || date[2] != '.' || date[5] != '.') {
-        return false;
-    }
-
-    int day = (date[0] - '0') * 10 + (date[1] - '0');
-    int month = (date[3] - '0') * 10 + (date[4] - '0');
-    int year = (date[6] - '0') * 1000 + (date[7] - '0') * 100 + (date[8] - '0') * 10 + (date[9] - '0');
-
-    if (year < 2000 || year > 9999 || month < 1 || month > 12) {
-        return false;
-    }
-
-    int daysInMonth;
-    switch (month) {
-    case 1: 
-    case 3: 
-    case 5: 
-    case 7: 
-    case 8: 
-    case 10: 
-    case 12:
-        daysInMonth = 31; 
-        break;
-    case 4: 
-    case 6: 
-    case 9: 
-    case 11:
-        daysInMonth = 30; 
-        break;
-    case 2:
-        daysInMonth = (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) ? 29 : 28;
-        break;
-    default:
-        return false;
-    }
-
-    return day >= 1 && day <= daysInMonth;
+bool isDigit(char ch) {
+    return ch >= '0' && ch <= '9';
 }
 
+bool isValidDate(const char* date) {
+    // Check the length of the input (DD.MM.YYYY should be exactly 10 characters)
+    int len = 0;
+    while (date[len] != '\0') {
+        len++;
+    }
+    if (len != 10) {
+        return false;
+    }
+    if (date[2] != '.' || date[5] != '.' || date[10] != '\0') {
+        return false;
+    }
+
+    // Check if all non-dot characters are digits
+    for (int i = 0; i < 10; i++) {
+        if (i != 2 && i != 5) { // Skip the dots
+            if (!isDigit(date[i])) {
+                return false; // Invalid if a non-digit character is found
+            }
+        }
+    }
+
+    // Extract day, month, and year
+    int day = (date[0] - '0') * 10 + (date[1] - '0');
+    int month = (date[3] - '0') * 10 + (date[4] - '0');
+    int year = (date[6] - '0') * 1000 + (date[7] - '0') * 100 +
+        (date[8] - '0') * 10 + (date[9] - '0');
+
+    // Validate year
+    if (year < 1) {
+        return false;
+    }
+
+    // Validate month
+    if (month < 1 || month > 12) {
+        return false;
+    }
+
+    // Days in each month (non-leap year)
+    int daysInMonth[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+
+    // Adjust for leap year
+    if (isLeapYear(year)) {
+        daysInMonth[1] = 29;
+    }
+
+    // Validate day
+    if (day < 1 || day > daysInMonth[month - 1]) {
+        return false;
+    }
+
+    return true;
+}
+
+void incrementDate() {
+    int day = (currentDate[0] - '0') * 10 + (currentDate[1] - '0');
+    int month = (currentDate[3] - '0') * 10 + (currentDate[4] - '0');
+    int year = (currentDate[6] - '0') * 1000 + (currentDate[7] - '0') * 100 +
+        (currentDate[8] - '0') * 10 + (currentDate[9] - '0');
+
+    // Increment day
+    day++;
+
+    // Days in each month (non-leap year for simplicity)
+    int daysInMonth[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+
+    // Check for leap year
+    bool isLeapYear = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+    if (isLeapYear && month == 2) {
+        daysInMonth[1] = 29;
+    }
+
+    // Handle day overflow
+    if (day > daysInMonth[month - 1]) {
+        day = 1;
+        month++;
+    }
+
+    // Handle month overflow
+    if (month > 12) {
+        month = 1;
+        year++;
+    }
+
+    // Update currentDate with the new values
+    currentDate[0] = '0' + (day / 10);
+    currentDate[1] = '0' + (day % 10);
+    currentDate[3] = '0' + (month / 10);
+    currentDate[4] = '0' + (month % 10);
+    currentDate[6] = '0' + (year / 1000);
+    currentDate[7] = '0' + ((year / 100) % 10);
+    currentDate[8] = '0' + ((year / 10) % 10);
+    currentDate[9] = '0' + (year % 10);
+
+    //cout << currentDate;
+}
 
 void loadOrders() {
     ifstream ordersFile("orders.txt");
@@ -402,7 +465,7 @@ void removeMenuItem() {
 
     // Find the item in the menu
     for (int i = 0; i < menuSize; i++) {
-        if (my_strcmp(menu[i].name, itemName)) {
+        if (my_strcmp(menu[i].name, itemName) == 0) {
             index = i;
             break;
         }
@@ -587,8 +650,7 @@ void showDailyReport() {
     else {
         cout << "Total Revenue for " << currentDate << ": " << dailyRevenue << "lv." << endl;
     }
-
-    //update date
+    incrementDate();
 }
 
 void showRevenue() {
@@ -926,6 +988,9 @@ void managerMenu() {
 
 int main()
 {
+    loadMenu();
+    loadOrders();
+    loadWarehouse();
     int userType;
     cout << "Select a user type\n1.Waiter\n2.Manager\nSelect: ";
     cin >> userType;
