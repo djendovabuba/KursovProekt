@@ -128,58 +128,68 @@ bool isDigit(char ch) {
 }
 
 bool isValidDate(const char* date) {
-    // Check the length of the input (DD.MM.YYYY should be exactly 10 characters)
-    int len = 0;
-    while (date[len] != '\0') {
-        len++;
-    }
-    if (len != 10) {
-        return false;
-    }
-    if (date[2] != '.' || date[5] != '.' || date[10] != '\0') {
-        return false;
+    // Check if the length of the date string is correct
+    int length = 0;
+    while (date[length] != '\0') {
+        length++;
     }
 
-    // Check if all non-dot characters are digits
-    for (int i = 0; i < 10; i++) {
-        if (i != 2 && i != 5) { // Skip the dots
-            if (!isDigit(date[i])) {
-                return false; // Invalid if a non-digit character is found
-            }
-        }
+    if (length != 10) {
+        return false; // Length must be exactly 10 characters
     }
 
-    // Extract day, month, and year
-    int day = (date[0] - '0') * 10 + (date[1] - '0');
-    int month = (date[3] - '0') * 10 + (date[4] - '0');
-    int year = (date[6] - '0') * 1000 + (date[7] - '0') * 100 +
-        (date[8] - '0') * 10 + (date[9] - '0');
-
-    // Validate year
-    if (year < 1) {
-        return false;
+    // Check if the format is correct (DD.MM.YYYY)
+    if (date[2] != '.' || date[5] != '.') {
+        return false; // Must have '.' at positions 2 and 5
     }
+
+    // Extract day, month, and year as substrings
+    char dayStr[3] = { date[0], date[1], '\0' }; // DD
+    char monthStr[3] = { date[3], date[4], '\0' }; // MM
+    char yearStr[5] = { date[6], date[7], date[8], date[9], '\0' }; // YYYY
+
+    // Validate that day, month, and year are numeric
+    for (int i = 0; i < 2; ++i) {
+        if (dayStr[i] < '0' || dayStr[i] > '9') return false;
+        if (monthStr[i] < '0' || monthStr[i] > '9') return false;
+    }
+
+    for (int i = 0; i < 4; ++i) {
+        if (yearStr[i] < '0' || yearStr[i] > '9') return false;
+    }
+
+    // Convert strings to integers
+    int day = (dayStr[0] - '0') * 10 + (dayStr[1] - '0');
+    int month = (monthStr[0] - '0') * 10 + (monthStr[1] - '0');
+    int year = (yearStr[0] - '0') * 1000 + (yearStr[1] - '0') * 100 +
+        (yearStr[2] - '0') * 10 + (yearStr[3] - '0');
 
     // Validate month
     if (month < 1 || month > 12) {
-        return false;
+        return false; // Month must be between 1 and 12
     }
 
-    // Days in each month (non-leap year)
-    int daysInMonth[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-
-    // Adjust for leap year
-    if (isLeapYear(year)) {
-        daysInMonth[1] = 29;
+    // Validate day based on month
+    if (day < 1 || day > 31) {
+        return false; // Day must be between 1 and 31
     }
 
-    // Validate day
-    if (day < 1 || day > daysInMonth[month - 1]) {
-        return false;
+    // Check for months with fewer than 31 days
+    if ((month == 4 || month == 6 || month == 9 || month == 11) && day > 30) {
+        return false; // April, June, September, November have only 30 days
     }
 
-    return true;
+    // Check for February (leap year consideration)
+    if (month == 2) {
+        bool isLeapYear = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+        if ((isLeapYear && day > 29) || (!isLeapYear && day > 28)) {
+            return false; // February has only 28 or 29 days depending on leap year
+        }
+    }
+
+    return true; // All checks passed, valid date
 }
+
 
 void incrementDate() {
     int day = (currentDate[0] - '0') * 10 + (currentDate[1] - '0');
@@ -725,26 +735,40 @@ void showRevenue() {
     cout << "Total Revenue: " << totalRevenue << "lv." << endl;
 }
 
+bool isLaterOrEqualDate(const char* date1, const char* date2) {
+    // Extract day, month, year from both dates (assuming format "DD.MM.YYYY")
+    int day1 = (date1[0] - '0') * 10 + (date1[1] - '0');
+    int month1 = (date1[3] - '0') * 10 + (date1[4] - '0');
+    int year1 = (date1[6] - '0') * 1000 + (date1[7] - '0') * 100 + (date1[8] - '0') * 10 + (date1[9] - '0');
+
+    int day2 = (date2[0] - '0') * 10 + (date2[1] - '0');
+    int month2 = (date2[3] - '0') * 10 + (date2[4] - '0');
+    int year2 = (date2[6] - '0') * 1000 + (date2[7] - '0') * 100 + (date2[8] - '0') * 10 + (date2[9] - '0');
+
+    // Compare years, then months, then days
+    if (year1 > year2) return true;
+    if (year1 < year2) return false;
+
+    if (month1 > month2) return true;
+    if (month1 < month2) return false;
+
+    return day1 >= day2;
+}
+
 void showRevenuesFromDate(const char* startDate) {
     double totalRevenue = 0;
 
-    // Validate date format (DD.MM.YYYY)
-    if (isValidDate(startDate)) {
-        cout << "Invalid input for date!";
-        return;
-    }
-
-    // Calculate total revenue for the specified date
+    // Calculate total revenue from the specified date onwards
     for (int i = 0; i < orderCount; i++) {
-        if (my_strcmp(orders[i].orderDate, startDate)) {
+        if (isLaterOrEqualDate(orders[i].orderDate, startDate)) {
             int index = findInMenu(orders[i].itemName);
             if (index != -1) {
-                totalRevenue += menu[index].price; // Add price to total revenue
+                totalRevenue += menu[index].price;
             }
         }
     }
 
-    cout << "Total Revenue for " << startDate << "->" << totalRevenue << "lv." << endl;
+    cout << "Total Revenue from " << startDate << " to now -> " << totalRevenue << " lv." << endl;
 }
 
 void showMenu() {
@@ -1054,4 +1078,5 @@ int main()
         else {
             cout << "Invalid choice!\n";
         }
+    
 }
