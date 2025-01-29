@@ -1,2 +1,4 @@
 krastavici:4
 kiselo mlqko:100
+shokolad:9
+zahar:350

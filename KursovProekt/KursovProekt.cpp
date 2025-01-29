@@ -1,7 +1,7 @@
 #include <iostream>
 #include <fstream>
 #include <string>
-#include <sstream>
+//#include <sstream>
 
 using namespace std;
 
@@ -282,6 +282,7 @@ void loadWarehouse() {
     file.close();
 }
 
+
 void loadMenu() {
     ifstream menuFile("menu.txt");
 
@@ -290,41 +291,62 @@ void loadMenu() {
         return;
     }
 
-    string line;
-    while (getline(menuFile, line)) {
-        istringstream stream(line);
+    char line[256]; // Buffer for reading lines
+    while (menuFile.getline(line, sizeof(line))) {
+        int pos = 0; // Keep track of parsing position
 
         // Read dish name until ':'
-        stream.getline(menu[menuSize].name, sizeof(menu[menuSize].name), ':');
+        int nameLength = 0;
+        while (line[pos] != ':' && line[pos] != '\0') {
+            menu[menuSize].name[nameLength++] = line[pos++];
+        }
+        menu[menuSize].name[nameLength] = '\0';
+        pos++; // Skip past the ':'
 
         // Read price
-        string priceStr;
-        getline(stream, priceStr, ':');
-        menu[menuSize].price = stringToDouble(priceStr.c_str()); // Convert price to double
+        char priceStr[16];
+        int priceLength = 0;
+        while (line[pos] != ':' && line[pos] != '\0') {
+            priceStr[priceLength++] = line[pos++];
+        }
+        priceStr[priceLength] = '\0';
+        menu[menuSize].price = stringToDouble(priceStr); // Convert price to double
+        pos++; // Skip past the ':'
 
         // Read products and quantities
         int productCount = 0;
-        string productInput;
+        while (line[pos] != '\0') {
+            char productName[32];
+            char quantityStr[8];
 
-        while (getline(stream, productInput, '/')) { // Use '/' to separate products
-            size_t colonPos = productInput.find(':');
-            if (colonPos == string::npos) continue;
+            int productNameLength = 0;
+            while (line[pos] != ':' && line[pos] != '/' && line[pos] != '\0') {
+                productName[productNameLength++] = line[pos++];
+            }
+            productName[productNameLength] = '\0';
+            pos++; // Skip past the ':'
 
-            string productName = productInput.substr(0, colonPos);
-            string quantityStr = productInput.substr(colonPos + 1);
+            int quantityLength = 0;
+            while (line[pos] != '/' && line[pos] != '\0') {
+                quantityStr[quantityLength++] = line[pos++];
+            }
+            quantityStr[quantityLength] = '\0';
 
-            my_strcpy(menu[menuSize].requiredProducts[productCount], productName.c_str());
-            menu[menuSize].requiredQuantities[productCount] = stringToInt(quantityStr.c_str());
+            my_strcpy(menu[menuSize].requiredProducts[productCount], productName);
+            menu[menuSize].requiredQuantities[productCount] = stringToInt(quantityStr);
+
             productCount++;
-            if (productCount >= 5) break; // Limit to 5 products
+            if (productCount >= 5) break;
+            if (line[pos] == '/') pos++; // Skip past '/'
         }
 
-        menu[menuSize].productCount = productCount; // Set number of products for this item
+        menu[menuSize].productCount = productCount;
         menuSize++; // Increment number of dishes in the menu
     }
 
     menuFile.close();
 }
+
 
 
 
@@ -407,53 +429,81 @@ void addMenuItem() {
     cin.ignore();
     cin.getline(input, sizeof(input));
 
-    // Parse the input using a string stream
-    istringstream stream(input);
+    int pos = 0;
 
-    // Read dish name until ':'
-    stream.getline(menu[menuSize].name, sizeof(menu[menuSize].name), ':');
+    // Parse dish name
+    int nameLength = 0;
+    while (input[pos] != ':' && input[pos] != '\0') {
+        menu[menuSize].name[nameLength++] = input[pos++];
+    }
+    menu[menuSize].name[nameLength] = '\0';
+    if (input[pos] != ':') {
+        cout << "Invalid input format.\n";
+        return;
+    }
+    pos++; // Skip past ':'
 
-    // Read price
-    string priceStr;
-    getline(stream, priceStr, ':');
-    menu[menuSize].price = stringToDouble(priceStr.c_str()); // Convert price to double
+    // Parse price
+    char priceStr[16];
+    int priceLength = 0;
+    while (input[pos] != ':' && input[pos] != '\0') {
+        priceStr[priceLength++] = input[pos++];
+    }
+    priceStr[priceLength] = '\0';
+    if (input[pos] != ':') {
+        cout << "Invalid input format.\n";
+        return;
+    }
+    menu[menuSize].price = stringToDouble(priceStr); // Convert price to double
+    pos++; // Skip past ':'
 
-    // Read products and quantities
+    // Parse products and quantities
     int productCount = 0;
-    string productInput;
 
-    while (getline(stream, productInput, '/')) { // Use '/' to separate products
-        if (productCount >= 5) break; // Limit to 5 products
+    while (input[pos] != '\0') {
+        char productName[32];
+        char quantityStr[8];
 
-        // Find the position of the colon separator
-        size_t colonPos = productInput.find(':');
-        if (colonPos == string::npos) {
-            cout << "Invalid format for product and quantity. Use 'Product:Quantity'.\n";
+        // Parse product name
+        int productNameLength = 0;
+        while (input[pos] != ':' && input[pos] != '/' && input[pos] != '\0') {
+            productName[productNameLength++] = input[pos++];
+        }
+        productName[productNameLength] = '\0';
+        if (input[pos] != ':') {
+            cout << "Invalid product format. Expected ':' between product and quantity.\n";
+            return;
+        }
+        pos++; // Skip past ':'
+
+        // Parse quantity
+        int quantityLength = 0;
+        while (input[pos] != '/' && input[pos] != '\0') {
+            quantityStr[quantityLength++] = input[pos++];
+        }
+        quantityStr[quantityLength] = '\0';
+        if (productName[0] == '\0' || quantityStr[0] == '\0') {
+            cout << "Invalid product or quantity format.\n";
             return;
         }
 
-        string productName = productInput.substr(0, colonPos);
-        string quantityStr = productInput.substr(colonPos + 1);
-
-        if (productName.empty() || quantityStr.empty()) {
-            cout << "Invalid format for product and quantity.\n";
-            return;
-        }
-
-        // Copy product name and quantity into the menu structure
-        my_strcpy(menu[menuSize].requiredProducts[productCount], productName.c_str());
-        menu[menuSize].requiredQuantities[productCount] = stringToInt(quantityStr.c_str());
+        // Copy product and quantity into menu structure
+        my_strcpy(menu[menuSize].requiredProducts[productCount], productName);
+        menu[menuSize].requiredQuantities[productCount] = stringToInt(quantityStr);
 
         productCount++;
+        if (productCount >= 5) break; // Limit to 5 products
+        if (input[pos] == '/') pos++; // Skip past '/'
     }
 
-    menu[menuSize].productCount = productCount; // Set number of products for this item
+    menu[menuSize].productCount = productCount;
+    menuSize++; // Increment menu count
 
-    menuSize++;
     cout << "Item added to menu: " << menu[menuSize - 1].name << endl;
 
     saveMenu(); // Save updated menu to file
 }
+
 
 void removeMenuItem() {
     char itemName[50];
