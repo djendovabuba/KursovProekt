@@ -1,1 +1,3 @@
-sufle:12:shokolad:1/zahar:50
+sufle:12:shokolad:1/zahar:1
+palachinki:12:shokolad:1/zahar:3
+dfab:2:bsgdf:54/bst:3
