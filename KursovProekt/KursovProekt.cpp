@@ -121,14 +121,6 @@ void intToStr(int number, char* str) {
 	}
 }
 
-/*int stringToInt(const char* str) {
-	int result = 0;
-	for (int i = 0; str[i] != '\0'; i++) {
-		result = result * 10 + (str[i] - '0');
-	}
-	return result;
-}*/
-
 int stringToInt(const char* str) {
 	int result = 0;
 	int i = 0;
