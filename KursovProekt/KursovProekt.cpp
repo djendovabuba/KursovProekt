@@ -17,6 +17,7 @@ University
 #include <string>
 #include <cstring>
 #include <cstdlib>
+#include <limits>
 
 using namespace std;
 
@@ -335,7 +336,8 @@ void loadMenu() {
 	}
 
 	char line[256]; // Buffer for reading lines
-	while (menuFile.getline(line, sizeof(line))) {
+	while (menuSize < 50 &&
+       menuFile.getline(line, sizeof(line))) {
 		int pos = 0; // Keep track of parsing position
 
 		// Read dish name until ':'
@@ -486,6 +488,12 @@ void saveOrders() {
 }
 
 void addMenuItem() {
+	
+	if (menuSize >= 50) {
+    cout << "Error: Menu is full.\n";
+    return;
+	}
+	
 	char input[256];
 
 	cout << "Enter item details (Format: Dish Name:Price:Product1:Quantity1/Product2:Quantity2...): ";
@@ -667,6 +675,10 @@ void addToWarehouse() {
 	}
 
 	if (index == -1) { // Product not found, add new product
+		 if (warehouseSize >= 50) {
+        cout << "Error: Warehouse is full.\n";
+        return;
+    }
 		my_strcpy(warehouse[warehouseSize][0], productName.c_str());
 		intToStr(quantity, warehouse[warehouseSize][1]);
 		warehouseSize++;
@@ -730,15 +742,6 @@ void removeFromWarehouse() {
 
 	currentQuantity -= quantity;
 
-	/*if (currentQuantity == 0) { // Remove product from array if no stock left
-		for (int i = index; i < warehouseSize - 1; i++) {
-			my_strcpy(warehouse[i][0], warehouse[i + 1][0]);
-			my_strcpy(warehouse[i][1], warehouse[i + 1][1]);
-		}
-		warehouseSize--;
-		cout << "Product removed from warehouse.\n";
-	}
-	else {*/
 	intToStr(currentQuantity, warehouse[index][1]);
 	cout << "Product quantity updated.\n";
 
@@ -940,6 +943,12 @@ void cancelOrder() {
 
 
 void addOrder() {
+	
+	if (orderCount >= 100) {
+    cout << "Error: Order capacity reached.\n";
+    return;
+	}
+	
 	char itemName[50];
 	cout << "Enter the name of the item to order: ";
 	cin.ignore();
@@ -1036,7 +1045,18 @@ void waiterMenu() {
 		cout << "6. Show revenue\n";
 		cout << "0. Exit\n";
 		cout << "select: ";
-		cin >> choice;
+		if (!(cin >> choice)) {
+			if (cin.eof()) {
+				return;
+			}
+
+			cin.clear();
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+			cout << "Invalid input. Enter a number.\n";
+			choice = -1;
+			continue;
+		}
 
 		switch (choice) {
 		case 1:
@@ -1085,7 +1105,18 @@ void managerMenu() {
 		cout << "0. Exit\n";
 		cout << "Select: ";
 
-		cin >> choice;
+		if (!(cin >> choice)) {
+			if (cin.eof()) {
+				return;
+			}
+
+			cin.clear();
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+			cout << "Invalid input. Enter a number.\n";
+			choice = -1;
+			continue;
+		}
 
 		switch (choice) {
 		case 1:
@@ -1119,17 +1150,16 @@ void managerMenu() {
 			showDailyReport();
 			break;
 		case 11: {
-			char startDate[11];
+			string startDate;
 			cout << "Enter start date (DD.MM.YYYY): ";
 			cin >> startDate;
-
-			if (!isValidDate(startDate)) {
+			if (!isValidDate(startDate.c_str())) {
 				cout << "Invalid date. Please try again.\n";
 			}
 			else {
-				showRevenuesFromDate(startDate);
-				break;
+				showRevenuesFromDate(startDate.c_str());
 			}
+			break;
 		}
 		case 12:
 			addMenuItem();
@@ -1156,7 +1186,18 @@ int main()
 	while (true) {
 		int userType;
 		cout << "Select a user type\n1.Waiter\n2.Manager\n3.Close\nSelect: ";
-		cin >> userType;
+		if (!(cin >> userType)) {
+			if (cin.eof()) {
+				return 0;
+			}
+
+			cin.clear();
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+			cout << "Invalid input. Enter a number.\n";
+			userType = -1;
+			continue;
+		}
 
 		if (userType == 1) {
 			waiterMenu();
