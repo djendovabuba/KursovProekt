@@ -1,39 +1,122 @@
-# KursovProekt
 # Restaurant Management System
-## Описание на проекта
 
-Този проект представлява система за управление на ресторантско меню и склад. Позволява добавяне, поръчване и анулиране на артикули от менюто, като същевременно следи наличностите в склада. Данните се съхраняват във файлове, за да бъдат запазени при затваряне на програмата.
-Функционалности:
+## Overview
 
-## Добавяне на нов артикул в менюто
+A console-based restaurant management system developed in C++ that provides functionality for menu management, inventory control, order processing, and revenue reporting.
 
-    Въвеждане на име, цена и нужните продукти с количества.
-    Валидация на входните данни.
-    Съхранение в текстов файл.
+The application provides separate interfaces for waiters and managers. All essential data is stored in text files, ensuring persistence between application sessions.
 
-## Поръчване на артикул от менюто
+## Features
 
-    Проверява се дали артикулът съществува.
-    Проверява се наличността в склада.
-    Ако поръчката е възможна, се намалява количеството в склада.
+### Menu Management
+- Display available dishes, prices, and required ingredients.
+- Add new menu items with ingredient quantities.
+- Remove existing menu items.
+- Validate input data.
 
-## Анулиране на поръчка
+### Order Management
+- Place and cancel orders.
+- Check ingredient availability before processing an order.
+- Automatically deduct ingredients from inventory when an order is placed.
+- Restore ingredient quantities when an order is cancelled.
+- Display order history.
+- Sort orders alphabetically using Bubble Sort.
 
-    Възстановява продуктите в склада при отказана поръчка.
+### Inventory Management
+- Display available products and quantities.
+- Add new products to the warehouse.
+- Increase or decrease existing product quantities.
+- Check stock availability.
 
-## Зареждане на складова наличност
+### Revenue Reporting
+- Calculate total revenue.
+- Generate daily reports.
+- Calculate revenue from a specified date.
 
-    Данните се четат от файл warehouse.txt.
-    Проверява се коректността на формата на файла.
+### Date Management
+- Validate dates in DD.MM.YYYY format.
+- Handle leap years and different month lengths.
+- Automatically advance the application date.
 
-## Запазване и зареждане на поръчки
+### Data Persistence
+- Load and save restaurant data using text files.
+- Preserve menu items, inventory, order history, and the current application date between sessions.
 
-    Всички поръчки се записват във файл, за да не се губят при рестартиране.
+## User Roles
 
-## Сортиране на поръчките по име на артикул
+| Functionality | Waiter | Manager |
+|---|---|---|
+| View menu | Yes | Yes |
+| Place and cancel orders | Yes | Yes |
+| View and sort order history | Yes | Yes |
+| View total revenue | Yes | Yes |
+| Manage menu items | No | Yes |
+| Manage inventory | No | Yes |
+| Generate daily reports | No | Yes |
+| View revenue by date | No | Yes |
 
-    Извежда списък с поръчки в азбучен ред.
+## Technologies and Programming Concepts
 
-## Инкрементиране на текущата дата
+- C++
+- Procedural programming
+- Structures (`struct`)
+- Multidimensional arrays
+- Pointers and C-style strings
+- Custom string manipulation functions
+- File input/output (`fstream`)
+- Input validation
+- Linear search
+- Bubble Sort
 
-    Позволява автоматично преминаване към следващия ден.
+## Data Files
+
+| File | Description |
+|---|---|
+| `menu.txt` | Menu items, prices, and required ingredients |
+| `warehouse.txt` | Available products and their quantities |
+| `orders.txt` | Order history and order dates |
+| `current_date.txt` | Current application date |
+
+## Getting Started
+
+### Using Visual Studio
+
+1. Clone or download the repository.
+2. Open the `.sln` solution file in Visual Studio.
+3. Build the project.
+4. Run the application.
+
+### Using a C++ Compiler
+
+Navigate to the directory containing the source code and compile the application:
+
+```bash
+g++ -std=c++17 KursovProekt.cpp -o restaurant
+```
+
+Run the application on macOS or Linux:
+
+```bash
+./restaurant
+```
+
+On Windows:
+
+```powershell
+.\restaurant.exe
+```
+
+Make sure all required text files are located in the application's working directory.
+
+## Academic Context
+
+This project was developed as part of the Introduction to Programming course during the first year of the Software Engineering bachelor's degree.
+
+- **University:** Sofia University "St. Kliment Ohridski"
+- **Faculty:** Faculty of Mathematics and Informatics (FMI)
+- **Course:** Introduction to Programming
+- **Academic Year:** 2024/2025
+
+## Author
+
+Blagovesta Dzhendova
