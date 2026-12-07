@@ -1,22 +1,22 @@
 /**
 +
-* Solution to course project #1
 * Introduction to programming course
 * Faculty of Mathematics and Informatics of Sofia
 University
 * Winter semester 2024/2025
 +
 * @author Blagovesta Dzhendova
-* @idnumber 9MI0600503
 * @compiler GCC
 *
-* ‹restaurant project>
+* â€¹restaurant project>
 *
 */
 
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <cstring>
+#include <cstdlib>
 
 using namespace std;
 
@@ -724,7 +724,7 @@ void removeFromWarehouse() {
 	}
 
 	if (quantity <= 0) {
-		cout << "Òhe quantity to be removed cannot be negative number.";
+		cout << "Ã’he quantity to be removed cannot be negative number.";
 		return;
 	}
 
